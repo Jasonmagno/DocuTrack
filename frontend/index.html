@@ -387,7 +387,7 @@ button:hover {
         <p style="color: var(--muted); margin-bottom: 18px;">Sign in to access the monitoring system.</p>
         <form id="loginForm">
             <div class="form-grid" style="grid-template-columns: 1fr;">
-                <div class="field"><label>Username</label><input name="username" autocomplete="username" required></div>
+                <div class="field"><label>Email (hosted) or username (local)</label><input name="username" autocomplete="username" required></div>
                 <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
             </div>
             <div class="form-actions"><button type="submit">Sign In</button></div>
@@ -495,7 +495,7 @@ button:hover {
     <div class="section">
         <div class="toolbar">
             <h3>Client Management</h3>
-            <button onclick="openModal('clientModal')">+ Add Client</button>
+            <button data-write onclick="openModal('clientModal')">+ Add Client</button>
         </div>
         <table>
             <thead>
@@ -518,7 +518,7 @@ button:hover {
     <div class="section">
         <div class="toolbar">
             <h3>Transaction Management</h3>
-            <button onclick="openModal('transactionModal')">+ New Transaction</button>
+            <button data-write onclick="openModal('transactionModal')">+ New Transaction</button>
         </div>
         <table>
             <thead>
@@ -542,7 +542,7 @@ button:hover {
     <div class="section">
         <div class="toolbar">
             <h3>Document Checklist</h3>
-            <button onclick="openModal('documentModal')">+ Add Document</button>
+            <button data-write onclick="openModal('documentModal')">+ Add Document</button>
         </div>
         <table>
             <thead><tr><th>Transaction</th><th>Client</th><th>Agency</th><th>Requirement</th><th>Status</th><th>Attachments</th><th>Actions</th></tr></thead>
@@ -555,7 +555,7 @@ button:hover {
     <div class="section">
         <div class="toolbar">
             <h3>Deficiency Monitoring</h3>
-            <button onclick="openModal('deficiencyModal')">+ Log Deficiency</button>
+            <button data-write onclick="openModal('deficiencyModal')">+ Log Deficiency</button>
         </div>
         <table>
             <thead><tr><th>Transaction</th><th>Client</th><th>Agency</th><th>Deadline</th><th>Status</th><th>Actions</th></tr></thead>
@@ -568,7 +568,7 @@ button:hover {
     <div class="section">
         <div class="toolbar">
             <h3>Resubmission Tracking</h3>
-            <button onclick="openModal('resubmissionModal')">+ Record Resubmission</button>
+            <button data-write onclick="openModal('resubmissionModal')">+ Record Resubmission</button>
         </div>
         <table>
             <thead><tr><th>Record ID</th><th>Transaction</th><th>Submitted</th><th>Remarks</th><th>Status</th><th>Actions</th></tr></thead>
@@ -589,7 +589,7 @@ button:hover {
         <div style="display:flex; gap:10px;">
             <button onclick="window.print()">Print Report</button>
             <button onclick="downloadCsv()">Download CSV</button>
-            <button id="backupButton" onclick="downloadBackup()">Download Backup</button>
+            <button id="backupButton" data-write onclick="downloadBackup()">Download Backup</button>
         </div>
     </div>
 </section>
@@ -729,6 +729,8 @@ button:hover {
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script>
 function showPage(pageId, element) {
     document.querySelectorAll('.page').forEach(page => {
@@ -766,6 +768,102 @@ let authToken = sessionStorage.getItem('docutrackToken') || '';
 let currentUser = JSON.parse(sessionStorage.getItem('docutrackUser') || '{"username":"","role":"viewer"}');
 let currentPage = 1;
 const pageSize = 10;
+const supabaseConfig = window.DOCUTRACK_SUPABASE_CONFIG || {};
+const cloudClient = supabaseConfig.url && supabaseConfig.anonKey && window.supabase
+    ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
+    : null;
+const publicDemoMode = !cloudClient && window.location.hostname === 'jasonmagno.github.io';
+
+function demoDate(offsetDays) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + offsetDays);
+    return date.toISOString().slice(0, 10);
+}
+
+const demoRecords = {
+    clients: [
+        {
+            id: 'CL-001',
+            name: 'Example Consulting Ltd',
+            contactPerson: 'Alex Example',
+            contactNumber: '000-000-0000',
+            email: 'alex@example.com',
+            address: '100 Sample Street'
+        },
+        {
+            id: 'CL-002',
+            name: 'Sample Orchard Co',
+            contactPerson: 'Taylor Sample',
+            contactNumber: '000-000-0001',
+            email: 'taylor@example.com',
+            address: '200 Demo Avenue'
+        }
+    ],
+    transactions: [
+        {
+            id: 'TR-001',
+            clientId: 'CL-001',
+            agency: 'BIR',
+            type: 'Annual compliance filing',
+            date: demoDate(-12),
+            deadline: demoDate(18),
+            status: 'PENDING'
+        },
+        {
+            id: 'TR-002',
+            clientId: 'CL-002',
+            agency: 'SEC',
+            type: 'Annual report',
+            date: demoDate(-35),
+            deadline: demoDate(-4),
+            status: 'COMPLETE'
+        },
+        {
+            id: 'TR-003',
+            clientId: 'CL-001',
+            agency: 'SSS',
+            type: 'Quarterly contribution report',
+            date: demoDate(-20),
+            deadline: demoDate(-3),
+            status: 'PENDING'
+        }
+    ],
+    documents: [
+        {
+            id: 'DOC-001',
+            transactionId: 'TR-001',
+            name: 'Annual filing checklist',
+            submittedDate: demoDate(-5),
+            status: 'PENDING'
+        },
+        {
+            id: 'DOC-002',
+            transactionId: 'TR-002',
+            name: 'Signed annual report',
+            submittedDate: demoDate(-8),
+            status: 'COMPLETE'
+        }
+    ],
+    deficiencies: [
+        {
+            id: 'DEF-001',
+            transactionId: 'TR-003',
+            reason: 'Supporting document required',
+            date: demoDate(-2),
+            status: 'OPEN'
+        }
+    ],
+    resubmissions: [
+        {
+            id: 'RES-001',
+            transactionId: 'TR-003',
+            submittedDate: demoDate(-1),
+            remarks: 'Sample resubmission awaiting review',
+            status: 'SUBMITTED'
+        }
+    ],
+    attachments: []
+};
 
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -793,13 +891,273 @@ function closeModal(id) {
 }
 
 async function api(url, options) {
+    if (cloudClient) {
+        return apiCloud(url, options);
+    }
+    if (publicDemoMode) {
+        return apiDemo(url, options);
+    }
+
     const requestOptions = Object.assign({}, options || {});
     requestOptions.headers = Object.assign({}, (requestOptions.headers || {}));
     if (authToken) requestOptions.headers.Authorization = `Bearer ${authToken}`;
     const response = await fetch(url, requestOptions);
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error('The DocuTrack API is unavailable. GitHub Pages hosts only the frontend; run the app locally with run.ps1 or configure a hosted backend.');
+    }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Request failed');
     return data;
+}
+
+async function apiDemo(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    if (method !== 'GET') {
+        throw new Error('The public DocuTrack demo is read-only and uses sample data.');
+    }
+
+    const path = new URL(url, window.location.href).pathname;
+    if (path === '/api/dashboard') {
+        const transactions = demoRecords.transactions;
+        const today = new Date().toISOString().slice(0, 10);
+        const completed = transactions.filter(item => /COMPLETE|COMPLETED/i.test(item.status)).length;
+        const overdue = transactions.filter(item =>
+            !/COMPLETE|COMPLETED/i.test(item.status) && item.deadline < today
+        ).length;
+        return {
+            total: transactions.length,
+            completed,
+            incomplete: transactions.length - completed - overdue,
+            overdue,
+            documents: demoRecords.documents.length,
+            deficiencies: demoRecords.deficiencies.filter(item => !/RESOLVED|CLOSED/i.test(item.status)).length,
+            resubmissions: demoRecords.resubmissions.length,
+            recent: demoRecords.transactions.slice(-5)
+        };
+    }
+
+    const entity = path.match(/^\/api\/(clients|transactions|documents|deficiencies|resubmissions|attachments)$/);
+    if (entity) {
+        return JSON.parse(JSON.stringify(demoRecords[entity[1]]));
+    }
+
+    throw new Error(`Unsupported public demo request: ${path}`);
+}
+
+const cloudFieldNames = {
+    clients: { contactPerson: 'contact_person', contactNumber: 'contact_number' },
+    transactions: { clientId: 'client_id', date: 'transaction_date' },
+    documents: { transactionId: 'transaction_id', submittedDate: 'submitted_date' },
+    deficiencies: { transactionId: 'transaction_id' },
+    resubmissions: { transactionId: 'transaction_id', submittedDate: 'submitted_date' },
+    attachments: {
+        documentId: 'document_id',
+        fileName: 'file_name',
+        mimeType: 'mime_type',
+        uploadedDate: 'uploaded_date',
+        storagePath: 'storage_path'
+    }
+};
+
+function mapCloudRecord(table, record, toDatabase = false) {
+    const names = cloudFieldNames[table] || {};
+    return Object.fromEntries(Object.entries(record).map(([key, value]) => {
+        if (toDatabase) {
+            return [names[key] || key, value];
+        }
+        const frontendName = Object.keys(names).find(name => names[name] === key) || key;
+        return [frontendName, value];
+    }));
+}
+
+function unwrapCloudResult(result) {
+    if (result.error) {
+        throw new Error(result.error.message);
+    }
+    return result.data;
+}
+
+async function getCloudProfile(userId) {
+    const profile = unwrapCloudResult(await cloudClient
+        .from('profiles')
+        .select('role')
+        .eq('id', userId)
+        .single());
+    return profile.role;
+}
+
+async function apiCloud(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const body = options.body ? JSON.parse(options.body) : {};
+    const path = new URL(url, window.location.href).pathname;
+
+    if (path === '/api/login' && method === 'POST') {
+        const result = unwrapCloudResult(await cloudClient.auth.signInWithPassword({
+            email: body.username,
+            password: body.password
+        }));
+        try {
+            return {
+                token: result.session.access_token,
+                username: result.user.email,
+                role: await getCloudProfile(result.user.id)
+            };
+        }
+        catch (error) {
+            await cloudClient.auth.signOut();
+            throw error;
+        }
+    }
+
+    if (path === '/api/logout' && method === 'POST') {
+        unwrapCloudResult(await cloudClient.auth.signOut());
+        return { ok: true };
+    }
+
+    if (path === '/api/dashboard' && method === 'GET') {
+        const [transactions, documents, deficiencies, resubmissions] = await Promise.all([
+            getCloudRecords('transactions'),
+            getCloudRecords('documents'),
+            getCloudRecords('deficiencies'),
+            getCloudRecords('resubmissions')
+        ]);
+        const today = new Date().toISOString().slice(0, 10);
+        const completed = transactions.filter(item => /COMPLETE|COMPLETED/i.test(item.status)).length;
+        const overdue = transactions.filter(item =>
+            !/COMPLETE|COMPLETED/i.test(item.status) && item.deadline < today
+        ).length;
+        return {
+            total: transactions.length,
+            completed,
+            incomplete: transactions.length - completed - overdue,
+            overdue,
+            documents: documents.length,
+            deficiencies: deficiencies.filter(item => !/RESOLVED|CLOSED/i.test(item.status)).length,
+            resubmissions: resubmissions.length,
+            recent: transactions.slice(-5)
+        };
+    }
+
+    const attachmentDownload = path.match(/^\/api\/attachments\/([^/]+)\/download$/);
+    if (attachmentDownload && method === 'GET') {
+        const attachment = unwrapCloudResult(await cloudClient
+            .from('attachments')
+            .select('storage_path')
+            .eq('id', decodeURIComponent(attachmentDownload[1]))
+            .single());
+        const signed = unwrapCloudResult(await cloudClient.storage
+            .from('attachments')
+            .createSignedUrl(attachment.storage_path, 3600));
+        window.location.assign(signed.signedUrl);
+        return { ok: true };
+    }
+
+    const attachmentDelete = path.match(/^\/api\/attachments\/([^/]+)$/);
+    if (attachmentDelete && method === 'DELETE') {
+        const id = decodeURIComponent(attachmentDelete[1]);
+        const attachment = unwrapCloudResult(await cloudClient
+            .from('attachments')
+            .select('storage_path')
+            .eq('id', id)
+            .single());
+        unwrapCloudResult(await cloudClient.storage
+            .from('attachments')
+            .remove([attachment.storage_path]));
+        unwrapCloudResult(await cloudClient.from('attachments').delete().eq('id', id));
+        return { ok: true };
+    }
+
+    if (path === '/api/attachments' && method === 'POST') {
+        const bytes = Uint8Array.from(atob(body.fileContent), character => character.charCodeAt(0));
+        const fileName = body.fileName.split(/[\\/]/).pop();
+        const storagePath = `${body.documentId}/${crypto.randomUUID()}-${fileName}`;
+        unwrapCloudResult(await cloudClient.storage
+            .from('attachments')
+            .upload(storagePath, new Blob([bytes], { type: body.mimeType }), {
+                contentType: body.mimeType,
+                upsert: false
+            }));
+        try {
+            const attachment = unwrapCloudResult(await cloudClient
+                .from('attachments')
+                .insert(mapCloudRecord('attachments', {
+                    documentId: body.documentId,
+                    fileName,
+                    mimeType: body.mimeType,
+                    uploadedDate: new Date().toISOString().slice(0, 10),
+                    storagePath
+                }, true))
+                .select('*')
+                .single());
+            return mapCloudRecord('attachments', attachment);
+        }
+        catch (error) {
+            await cloudClient.storage.from('attachments').remove([storagePath]);
+            throw error;
+        }
+    }
+
+    const entityPath = path.match(/^\/api\/(clients|transactions|documents|deficiencies|resubmissions|attachments)(?:\/([^/]+))?$/);
+    if (entityPath) {
+        const table = entityPath[1];
+        if (table === 'attachments' && method !== 'GET') {
+            throw new Error('Unsupported attachment operation.');
+        }
+
+        if (method === 'GET' && !entityPath[2]) {
+            return getCloudRecords(table);
+        }
+        if (table === 'attachments') {
+            throw new Error('Unsupported attachment operation.');
+        }
+
+        if (method === 'POST' && !entityPath[2]) {
+            const defaults = {
+                transactions: 'PENDING',
+                documents: 'PENDING',
+                deficiencies: 'OPEN',
+                resubmissions: 'SUBMITTED'
+            };
+            const record = Object.assign({}, body);
+            if (defaults[table] && !record.status) record.status = defaults[table];
+            const inserted = unwrapCloudResult(await cloudClient
+                .from(table)
+                .insert(mapCloudRecord(table, record, true))
+                .select('*')
+                .single());
+            return mapCloudRecord(table, inserted);
+        }
+        if (method === 'PUT' && entityPath[2]) {
+            unwrapCloudResult(await cloudClient
+                .from(table)
+                .update(mapCloudRecord(table, body, true))
+                .eq('id', decodeURIComponent(entityPath[2])));
+            return { ok: true, id: decodeURIComponent(entityPath[2]) };
+        }
+        if (method === 'DELETE' && entityPath[2]) {
+            unwrapCloudResult(await cloudClient
+                .from(table)
+                .delete()
+                .eq('id', decodeURIComponent(entityPath[2])));
+            return { ok: true };
+        }
+    }
+
+    throw new Error(`Unsupported cloud API request: ${method} ${path}`);
+}
+
+async function getCloudRecords(table) {
+    const records = unwrapCloudResult(await cloudClient.from(table).select('*').order('id'));
+    if (table !== 'attachments') {
+        return records.map(record => mapCloudRecord(table, record));
+    }
+
+    return Promise.all(records.map(async record => {
+        const signed = unwrapCloudResult(await cloudClient.storage
+            .from('attachments')
+            .createSignedUrl(record.storage_path, 3600));
+        return Object.assign(mapCloudRecord(table, record), { downloadUrl: signed.signedUrl });
+    }));
 }
 
 async function loadData() {
@@ -900,8 +1258,8 @@ async function loadData() {
                 const attachments = currentAttachments.filter(item => item.documentId === document.id);
                 const attachmentLinks = attachments.length
                     ? attachments.map(item =>
-                        `<a href="/api/attachments/${encodeURIComponent(item.id)}/download">${escapeHtml(item.fileName)}</a>
-                         <button class="action-button danger-button" onclick="deleteAttachment('${escapeHtml(item.id)}')">Delete</button>`
+                        `<a href="${escapeHtml(item.downloadUrl || `/api/attachments/${encodeURIComponent(item.id)}/download`)}" target="_blank" rel="noopener">${escapeHtml(item.fileName)}</a>
+                         ${currentUser.role === 'viewer' ? '' : `<button class="action-button danger-button" onclick="deleteAttachment('${escapeHtml(item.id)}')">Delete</button>`}`
                     ).join('<br>')
                     : '<span class="empty">None</span>';
                 return `
@@ -952,7 +1310,9 @@ async function loadData() {
     catch (error) {
         console.error(error);
         document.querySelector('.topbar p').textContent =
-            'Unable to connect to the DocuTrack backend. Run run.ps1 and refresh.';
+            cloudClient
+                ? `Unable to load DocuTrack data: ${error.message}`
+                : 'Unable to connect to the DocuTrack backend. Run run.ps1 and refresh.';
     }
 }
 
@@ -1112,7 +1472,13 @@ document.getElementById('loginForm').addEventListener('submit', async event => {
 
 document.getElementById('profileButton').addEventListener('click', async () => {
     if (confirm('Sign out of DocuTrack?')) {
-        await api('/api/logout', { method: 'POST' }).catch(() => {});
+        try {
+            await api('/api/logout', { method: 'POST' });
+        }
+        catch (error) {
+            alert(`Unable to sign out: ${error.message}`);
+            return;
+        }
         authToken = '';
         sessionStorage.clear();
         document.getElementById('loginScreen').classList.remove('hidden');
@@ -1130,12 +1496,38 @@ document.getElementById('statusFilter').addEventListener('change', () => {
 });
 
 function downloadCsv() {
+    if (cloudClient || publicDemoMode) {
+        api('/api/transactions').then(transactions => {
+            const columns = ['id', 'clientId', 'agency', 'type', 'date', 'deadline', 'status'];
+            const csv = [
+                columns.join(','),
+                ...transactions.map(transaction => columns.map(column =>
+                    `"${String(transaction[column] ?? '').replace(/"/g, '""')}"`
+                ).join(','))
+            ].join('\r\n');
+            downloadFile('transactions.csv', `\uFEFF${csv}`, 'text/csv;charset=utf-8');
+        }).catch(error => alert(error.message));
+        return;
+    }
     window.open('/api/reports/transactions.csv', '_blank');
+}
+
+function downloadFile(fileName, content, contentType) {
+    const url = URL.createObjectURL(new Blob([content], { type: contentType }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function downloadBackup() {
     if (currentUser.role !== 'admin') {
         alert('Administrator access required.');
+        return;
+    }
+    if (cloudClient) {
+        alert('Cloud backups are managed in the Supabase project dashboard. Database exports do not include files in Storage; download those separately.');
         return;
     }
     window.open('/api/backup', '_blank');
@@ -1194,7 +1586,57 @@ document.querySelectorAll('.modal').forEach(modal => {
     });
 });
 
-loadData();
+async function initializeCloudSession() {
+    if (publicDemoMode) {
+        authToken = '';
+        currentUser = { username: 'Public Demo', role: 'viewer' };
+        sessionStorage.removeItem('docutrackToken');
+        sessionStorage.removeItem('docutrackUser');
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('profileButton').textContent = 'PUBLIC DEMO';
+        document.getElementById('profileButton').disabled = true;
+        document.querySelectorAll('[data-write]').forEach(button => {
+            button.hidden = true;
+        });
+        document.querySelector('.topbar p').textContent =
+            'Public read-only demo. All displayed records are fictional sample data.';
+        await loadData();
+        return;
+    }
+
+    if (!cloudClient) {
+        if (supabaseConfig.url || supabaseConfig.anonKey) {
+            document.querySelector('.topbar p').textContent =
+                'Supabase is configured, but its client library or project settings did not load.';
+        }
+        else {
+            loadData();
+        }
+        return;
+    }
+
+    try {
+        const result = unwrapCloudResult(await cloudClient.auth.getSession());
+        if (!result.session) {
+            document.querySelector('.topbar p').textContent = 'Sign in to load your DocuTrack workspace.';
+            return;
+        }
+        const role = await getCloudProfile(result.session.user.id);
+        authToken = result.session.access_token;
+        currentUser = { username: result.session.user.email, role };
+        sessionStorage.setItem('docutrackToken', authToken);
+        sessionStorage.setItem('docutrackUser', JSON.stringify(currentUser));
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('profileButton').textContent = `${role.toUpperCase()} - ${currentUser.username}`;
+        await loadData();
+    }
+    catch (error) {
+        console.error(error);
+        document.querySelector('.topbar p').textContent = `Unable to restore your Supabase session: ${error.message}`;
+    }
+}
+
+initializeCloudSession();
 </script>
 
 </body>
