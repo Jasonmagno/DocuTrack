@@ -200,6 +200,131 @@ button:hover {
     opacity: 0.85;
 }
 
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.field label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: bold;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    border: 1px solid #DCE5E1;
+    border-radius: 6px;
+    padding: 11px;
+    background: white;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.secondary {
+    background: #E8EFEC;
+    color: #17211E;
+}
+
+.empty {
+    color: var(--muted);
+    padding: 18px 0;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 13, 12, 0.55);
+    z-index: 20;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal.open {
+    display: flex;
+}
+
+.modal-dialog {
+    width: min(680px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: white;
+    border-radius: 10px;
+    padding: 24px;
+}
+
+.modal-dialog h3 {
+    margin-bottom: 18px;
+}
+
+.login-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #080D0C;
+}
+
+.login-screen.hidden {
+    display: none;
+}
+
+.login-card {
+    width: min(380px, calc(100% - 32px));
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+}
+
+.login-card h2 {
+    color: var(--green);
+    margin-bottom: 8px;
+}
+
+.search-box {
+    width: 220px;
+    border: 1px solid #DCE5E1;
+    border-radius: 6px;
+    padding: 9px 11px;
+}
+
+.action-button {
+    background: #E8EFEC;
+    color: #17211E;
+    margin-right: 5px;
+    padding: 7px 9px;
+}
+
+.danger-button {
+    background: #FFE3E3;
+    color: #B52D2D;
+}
+
 .page {
     display: none;
 }
@@ -247,11 +372,28 @@ button:hover {
     .topbar h2 {
         font-size: 20px;
     }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
 </head>
 
 <body>
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <h2>DocuTrack.</h2>
+        <p style="color: var(--muted); margin-bottom: 18px;">Sign in to access the monitoring system.</p>
+        <form id="loginForm">
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+                <div class="field"><label>Username</label><input name="username" autocomplete="username" required></div>
+                <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
+            </div>
+            <div class="form-actions"><button type="submit">Sign In</button></div>
+        </form>
+    </div>
+</div>
 
 <aside class="sidebar">
     <div class="brand">DocuTrack.</div>
@@ -278,8 +420,27 @@ button:hover {
         <h2 id="pageTitle">Dashboard Overview</h2>
         <p>Welcome to DocuTrack Document Monitoring System.</p>
     </div>
-    <div class="profile">ADMIN</div>
+    <div style="display:flex; align-items:center; gap:10px;">
+        <input id="globalSearch" class="search-box" type="search" placeholder="Search records">
+        <select id="statusFilter" class="search-box" style="width:130px;">
+            <option value="">All statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="COMPLETE">Complete</option>
+            <option value="OVERDUE">Overdue</option>
+            <option value="OPEN">Open</option>
+            <option value="RESOLVED">Resolved</option>
+        </select>
+        <button class="profile" id="profileButton" type="button">ADMIN</button>
+    </div>
 </header>
+
+<div class="toolbar" id="paginationControls" style="margin-bottom:18px;">
+    <span id="pageInfo"></span>
+    <div>
+        <button class="action-button" type="button" onclick="changePage(-1)">Previous</button>
+        <button class="action-button" type="button" onclick="changePage(1)">Next</button>
+    </div>
+</div>
 
 <!-- DASHBOARD -->
 <section id="dashboard" class="page active">
@@ -287,25 +448,25 @@ button:hover {
 <div class="cards">
     <div class="card">
         <p>Total Transactions</p>
-        <h3>125</h3>
+        <h3 id="totalTransactions">0</h3>
         <small>All recorded transactions</small>
     </div>
 
     <div class="card">
         <p>Completed</p>
-        <h3>78</h3>
-        <small>62.4% completed</small>
+        <h3 id="completedTransactions">0</h3>
+        <small>Transactions completed</small>
     </div>
 
     <div class="card">
         <p>Incomplete</p>
-        <h3>32</h3>
+        <h3 id="incompleteTransactions">0</h3>
         <small>Requires attention</small>
     </div>
 
     <div class="card">
         <p>Overdue</p>
-        <h3>15</h3>
+        <h3 id="overdueTransactions">0</h3>
         <small>Past deadline</small>
     </div>
 </div>
@@ -324,31 +485,7 @@ button:hover {
             </tr>
         </thead>
 
-        <tbody>
-            <tr>
-                <td>TR-001</td>
-                <td>ABC Corporation</td>
-                <td>SSS</td>
-                <td>Dec 20, 2026</td>
-                <td><span class="status pending">Incomplete</span></td>
-            </tr>
-
-            <tr>
-                <td>TR-002</td>
-                <td>XYZ Incorporated</td>
-                <td>HDMF</td>
-                <td>Dec 18, 2026</td>
-                <td><span class="status complete">Complete</span></td>
-            </tr>
-
-            <tr>
-                <td>TR-003</td>
-                <td>DEF Corporation</td>
-                <td>BIR</td>
-                <td>Dec 10, 2026</td>
-                <td><span class="status overdue">Overdue</span></td>
-            </tr>
-        </tbody>
+        <tbody id="recentTransactions"></tbody>
     </table>
 </div>
 </section>
@@ -356,51 +493,241 @@ button:hover {
 <!-- OTHER MODULE PAGES -->
 <section id="clients" class="page">
     <div class="section">
-        <h3>Client Management</h3>
-        <p>Manage client and company information.</p>
-        <br>
-        <button onclick="alert('Client registration module is under development.')">+ Add Client</button>
+        <div class="toolbar">
+            <h3>Client Management</h3>
+            <button onclick="openModal('clientModal')">+ Add Client</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Client ID</th>
+                    <th>Company</th>
+                    <th>Contact Person</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="clientRows"></tbody>
+        </table>
     </div>
 </section>
 
 <section id="transactions" class="page">
     <div class="section">
-        <h3>Transaction Management</h3>
-        <p>Monitor client transactions and government agency requirements.</p>
-        <br>
-        <button onclick="alert('Transaction module is under development.')">+ New Transaction</button>
+        <div class="toolbar">
+            <h3>Transaction Management</h3>
+            <button onclick="openModal('transactionModal')">+ New Transaction</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Client ID</th>
+                    <th>Agency</th>
+                    <th>Type</th>
+                    <th>Date</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="transactionRows"></tbody>
+        </table>
     </div>
 </section>
 
 <section id="documents" class="page">
     <div class="section">
-        <h3>Document Checklist</h3>
-        <p>Monitor submitted and required documents.</p>
+        <div class="toolbar">
+            <h3>Document Checklist</h3>
+            <button onclick="openModal('documentModal')">+ Add Document</button>
+        </div>
+        <table>
+            <thead><tr><th>Transaction</th><th>Client</th><th>Agency</th><th>Requirement</th><th>Status</th><th>Attachments</th><th>Actions</th></tr></thead>
+            <tbody id="documentRows"></tbody>
+        </table>
     </div>
 </section>
 
 <section id="deficiencies" class="page">
     <div class="section">
-        <h3>Deficiency Monitoring</h3>
-        <p>Identify missing, incomplete, and rejected documents.</p>
+        <div class="toolbar">
+            <h3>Deficiency Monitoring</h3>
+            <button onclick="openModal('deficiencyModal')">+ Log Deficiency</button>
+        </div>
+        <table>
+            <thead><tr><th>Transaction</th><th>Client</th><th>Agency</th><th>Deadline</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="deficiencyRows"></tbody>
+        </table>
     </div>
 </section>
 
 <section id="resubmissions" class="page">
     <div class="section">
-        <h3>Resubmission Tracking</h3>
-        <p>Monitor corrected and resubmitted documents.</p>
+        <div class="toolbar">
+            <h3>Resubmission Tracking</h3>
+            <button onclick="openModal('resubmissionModal')">+ Record Resubmission</button>
+        </div>
+        <table>
+            <thead><tr><th>Record ID</th><th>Transaction</th><th>Submitted</th><th>Remarks</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="resubmissionRows"></tbody>
+        </table>
     </div>
 </section>
 
 <section id="reports" class="page">
     <div class="section">
         <h3>Reports and Analytics</h3>
-        <p>View transaction and document compliance reports.</p>
+        <div class="cards">
+            <div class="card"><p>Documents</p><h3 id="documentCount">0</h3><small>Recorded documents</small></div>
+            <div class="card"><p>Open Deficiencies</p><h3 id="deficiencyCount">0</h3><small>Require resolution</small></div>
+            <div class="card"><p>Resubmissions</p><h3 id="resubmissionCount">0</h3><small>Recorded submissions</small></div>
+            <div class="card"><p>Transactions</p><h3 id="reportTransactionCount">0</h3><small>Total tracked</small></div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button onclick="window.print()">Print Report</button>
+            <button onclick="downloadCsv()">Download CSV</button>
+            <button id="backupButton" onclick="downloadBackup()">Download Backup</button>
+        </div>
     </div>
 </section>
 
 </main>
+
+<div id="clientModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <h3>Register Client</h3>
+        <form id="clientForm">
+            <div class="form-grid">
+                <div class="field"><label>Company Name</label><input name="name" required></div>
+                <div class="field"><label>Contact Person</label><input name="contactPerson" required></div>
+                <div class="field"><label>Contact Number</label><input name="contactNumber" required></div>
+                <div class="field"><label>Email Address</label><input name="email" type="email" required></div>
+                <div class="field" style="grid-column: 1 / -1;"><label>Address</label><input name="address" required></div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary" onclick="closeModal('clientModal')">Cancel</button>
+                <button type="submit">Save Client</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="transactionModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <h3>Register Transaction</h3>
+        <form id="transactionForm">
+            <div class="form-grid">
+                <div class="field"><label>Client ID</label><input name="clientId" required></div>
+                <div class="field">
+                    <label>Agency</label>
+                    <select name="agency" required>
+                        <option value="BIR">BIR</option>
+                        <option value="SSS">SSS</option>
+                        <option value="HDMF">HDMF</option>
+                        <option value="SEC">SEC</option>
+                        <option value="LGU">LGU</option>
+                        <option value="PhilHealth">PhilHealth</option>
+                    </select>
+                </div>
+                <div class="field"><label>Transaction Type</label><input name="type" required></div>
+                <div class="field"><label>Date Created</label><input name="date" type="date" required></div>
+                <div class="field"><label>Deadline</label><input name="deadline" type="date" required></div>
+                <div class="field">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="PENDING">Pending</option>
+                        <option value="COMPLETE">Complete</option>
+                        <option value="OVERDUE">Overdue</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary" onclick="closeModal('transactionModal')">Cancel</button>
+                <button type="submit">Save Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="documentModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <h3>Add Document</h3>
+        <form id="documentForm">
+            <div class="form-grid">
+                <div class="field"><label>Transaction ID</label><input name="transactionId" required></div>
+                <div class="field"><label>Document Name</label><input name="name" required></div>
+                <div class="field"><label>Submitted Date</label><input name="submittedDate" type="date"></div>
+                <div class="field"><label>Attachment (up to 10 MB)</label><input name="attachment" type="file"></div>
+                <div class="field">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="PENDING">Pending</option>
+                        <option value="RECEIVED">Received</option>
+                        <option value="VERIFIED">Verified</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary" onclick="closeModal('documentModal')">Cancel</button>
+                <button type="submit">Save Document</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="deficiencyModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <h3>Log Deficiency</h3>
+        <form id="deficiencyForm">
+            <div class="form-grid">
+                <div class="field"><label>Transaction ID</label><input name="transactionId" required></div>
+                <div class="field"><label>Date</label><input name="date" type="date" required></div>
+                <div class="field" style="grid-column: 1 / -1;"><label>Reason</label><input name="reason" required></div>
+                <div class="field">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="OPEN">Open</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary" onclick="closeModal('deficiencyModal')">Cancel</button>
+                <button type="submit">Save Deficiency</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="resubmissionModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <h3>Record Resubmission</h3>
+        <form id="resubmissionForm">
+            <div class="form-grid">
+                <div class="field"><label>Transaction ID</label><input name="transactionId" required></div>
+                <div class="field"><label>Submitted Date</label><input name="submittedDate" type="date" required></div>
+                <div class="field" style="grid-column: 1 / -1;"><label>Remarks</label><input name="remarks" required></div>
+                <div class="field">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="SUBMITTED">Submitted</option>
+                        <option value="UNDER REVIEW">Under Review</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="secondary" onclick="closeModal('resubmissionModal')">Cancel</button>
+                <button type="submit">Save Resubmission</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script>
 function showPage(pageId, element) {
@@ -428,6 +755,446 @@ function showPage(pageId, element) {
 
     document.getElementById('pageTitle').textContent = titles[pageId];
 }
+
+let currentClients = [];
+let currentTransactions = [];
+let currentDocuments = [];
+let currentDeficiencies = [];
+let currentResubmissions = [];
+let currentAttachments = [];
+let authToken = sessionStorage.getItem('docutrackToken') || '';
+let currentUser = JSON.parse(sessionStorage.getItem('docutrackUser') || '{"username":"","role":"viewer"}');
+let currentPage = 1;
+const pageSize = 10;
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[character]));
+}
+
+function statusClass(status) {
+    const normalized = String(status).toUpperCase();
+    if (normalized.includes('COMPLETE')) return 'complete';
+    if (normalized.includes('OVERDUE')) return 'overdue';
+    return 'pending';
+}
+
+function openModal(id) {
+    document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+}
+
+async function api(url, options) {
+    const requestOptions = Object.assign({}, options || {});
+    requestOptions.headers = Object.assign({}, (requestOptions.headers || {}));
+    if (authToken) requestOptions.headers.Authorization = `Bearer ${authToken}`;
+    const response = await fetch(url, requestOptions);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed');
+    return data;
+}
+
+async function loadData() {
+    try {
+        const [dashboard, clients, transactions, documents, deficiencies, resubmissions, attachments] = await Promise.all([
+            api('/api/dashboard'),
+            api('/api/clients'),
+            api('/api/transactions'),
+            api('/api/documents'),
+            api('/api/deficiencies'),
+            api('/api/resubmissions'),
+            api('/api/attachments')
+        ]);
+
+        currentClients = clients;
+        currentTransactions = transactions;
+        currentDocuments = documents;
+        currentDeficiencies = deficiencies;
+        currentResubmissions = resubmissions;
+        currentAttachments = attachments;
+
+        const query = document.getElementById('globalSearch').value.trim().toLowerCase();
+        const matches = record => Object.values(record).some(value =>
+            String(value ?? '').toLowerCase().includes(query)
+        );
+        const statusFilter = document.getElementById('statusFilter').value;
+        const statusMatches = record => !statusFilter ||
+            String(record.status || '').toUpperCase().includes(statusFilter);
+        const sortById = rows => [...rows].sort((a, b) =>
+            String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true })
+        );
+        const filteredClients = sortById(clients.filter(record =>
+            (!query || matches(record)) && statusMatches(record)
+        ));
+        const filteredTransactions = sortById(transactions.filter(record =>
+            /^TR-\d+$/.test(String(record.id || '')) &&
+            (!query || matches(record)) &&
+            statusMatches(record)
+        ));
+        const filteredDocuments = sortById(documents.filter(record =>
+            (!query || matches(record)) && statusMatches(record)
+        ));
+        const filteredDeficiencies = sortById(deficiencies.filter(record =>
+            (!query || matches(record)) && statusMatches(record)
+        ));
+        const filteredResubmissions = sortById(resubmissions.filter(record =>
+            (!query || matches(record)) && statusMatches(record)
+        ));
+        const paginate = rows => rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+        document.getElementById('pageInfo').textContent = `Page ${currentPage}`;
+
+        document.getElementById('totalTransactions').textContent = dashboard.total;
+        document.getElementById('completedTransactions').textContent = dashboard.completed;
+        document.getElementById('incompleteTransactions').textContent = dashboard.incomplete;
+        document.getElementById('overdueTransactions').textContent = dashboard.overdue;
+
+        document.getElementById('recentTransactions').innerHTML = dashboard.recent.length
+            ? dashboard.recent.map(transaction => `
+                <tr>
+                    <td>${escapeHtml(transaction.id)}</td>
+                    <td>${escapeHtml(transaction.clientId)}</td>
+                    <td>${escapeHtml(transaction.agency)}</td>
+                    <td>${escapeHtml(transaction.deadline)}</td>
+                    <td><span class="status ${statusClass(transaction.status)}">${escapeHtml(transaction.status)}</span></td>
+                </tr>`).join('')
+            : '<tr><td colspan="5" class="empty">No transactions recorded.</td></tr>';
+
+        document.getElementById('clientRows').innerHTML = filteredClients.length
+            ? paginate(filteredClients).map(client => `
+                <tr>
+                    <td>${escapeHtml(client.id)}</td>
+                    <td>${escapeHtml(client.name)}</td>
+                    <td>${escapeHtml(client.contactPerson)}</td>
+                    <td>${escapeHtml(client.contactNumber)}</td>
+                    <td>${escapeHtml(client.email)}</td>
+                    <td>${escapeHtml(client.address)}</td>
+                    <td>${currentUser.role === 'viewer' ? '' : `<button class="action-button" onclick="editRecord('clients','${escapeHtml(client.id)}')">Edit</button><button class="action-button danger-button" onclick="deleteRecord('clients','${escapeHtml(client.id)}')">Delete</button>`}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="7" class="empty">No clients recorded.</td></tr>';
+
+        document.getElementById('transactionRows').innerHTML = filteredTransactions.length
+            ? paginate(filteredTransactions).map(transaction => `
+                <tr>
+                    <td>${escapeHtml(transaction.id)}</td>
+                    <td>${escapeHtml(transaction.clientId)}</td>
+                    <td>${escapeHtml(transaction.agency)}</td>
+                    <td>${escapeHtml(transaction.type)}</td>
+                    <td>${escapeHtml(transaction.date)}</td>
+                    <td>${escapeHtml(transaction.deadline)}</td>
+                    <td><span class="status ${statusClass(transaction.status)}">${escapeHtml(transaction.status)}</span></td>
+                    <td>${currentUser.role === 'viewer' ? '' : `<button class="action-button" onclick="editRecord('transactions','${escapeHtml(transaction.id)}')">Edit</button><button class="action-button danger-button" onclick="deleteRecord('transactions','${escapeHtml(transaction.id)}')">Delete</button>`}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="8" class="empty">No transactions recorded.</td></tr>';
+
+        document.getElementById('documentRows').innerHTML = filteredDocuments.length
+            ? paginate(filteredDocuments).map(document => {
+                const transaction = transactions.find(item => item.id === document.transactionId);
+                const attachments = currentAttachments.filter(item => item.documentId === document.id);
+                const attachmentLinks = attachments.length
+                    ? attachments.map(item =>
+                        `<a href="/api/attachments/${encodeURIComponent(item.id)}/download">${escapeHtml(item.fileName)}</a>
+                         <button class="action-button danger-button" onclick="deleteAttachment('${escapeHtml(item.id)}')">Delete</button>`
+                    ).join('<br>')
+                    : '<span class="empty">None</span>';
+                return `
+                <tr>
+                    <td>${escapeHtml(document.transactionId)}</td>
+                    <td>${escapeHtml(transaction ? transaction.clientId : '')}</td>
+                    <td>${escapeHtml(transaction ? transaction.agency : '')}</td>
+                    <td>${escapeHtml(document.name)}</td>
+                    <td><span class="status ${statusClass(document.status)}">${escapeHtml(document.status)}</span></td>
+                    <td>${attachmentLinks}</td>
+                    <td>${currentUser.role === 'viewer' ? '' : `<button class="action-button" onclick="editRecord('documents','${escapeHtml(document.id)}')">Edit</button><button class="action-button danger-button" onclick="deleteRecord('documents','${escapeHtml(document.id)}')">Delete</button>`}</td>
+                </tr>`;
+            }).join('')
+            : '<tr><td colspan="7" class="empty">No document requirements recorded.</td></tr>';
+
+        document.getElementById('deficiencyRows').innerHTML = filteredDeficiencies.length
+            ? paginate(filteredDeficiencies).map(deficiency => {
+                const transaction = transactions.find(item => item.id === deficiency.transactionId);
+                return `
+                <tr>
+                    <td>${escapeHtml(deficiency.transactionId)}</td>
+                    <td>${escapeHtml(transaction ? transaction.clientId : '')}</td>
+                    <td>${escapeHtml(transaction ? transaction.agency : '')}</td>
+                    <td>${escapeHtml(transaction ? transaction.deadline : deficiency.date)}</td>
+                    <td><span class="status ${statusClass(deficiency.status)}">${escapeHtml(deficiency.status)} - ${escapeHtml(deficiency.reason)}</span></td>
+                    <td>${currentUser.role === 'viewer' ? '' : `<button class="action-button" onclick="editRecord('deficiencies','${escapeHtml(deficiency.id)}')">Edit</button><button class="action-button danger-button" onclick="deleteRecord('deficiencies','${escapeHtml(deficiency.id)}')">Delete</button>`}</td>
+                </tr>`;
+            }).join('')
+            : '<tr><td colspan="6" class="empty">No deficiencies recorded.</td></tr>';
+
+        document.getElementById('resubmissionRows').innerHTML = filteredResubmissions.length
+            ? paginate(filteredResubmissions).map(resubmission => `
+                <tr>
+                    <td>${escapeHtml(resubmission.id)}</td>
+                    <td>${escapeHtml(resubmission.transactionId)}</td>
+                    <td>${escapeHtml(resubmission.submittedDate)}</td>
+                    <td>${escapeHtml(resubmission.remarks)}</td>
+                    <td><span class="status ${statusClass(resubmission.status)}">${escapeHtml(resubmission.status)}</span></td>
+                    <td>${currentUser.role === 'viewer' ? '' : `<button class="action-button" onclick="editRecord('resubmissions','${escapeHtml(resubmission.id)}')">Edit</button><button class="action-button danger-button" onclick="deleteRecord('resubmissions','${escapeHtml(resubmission.id)}')">Delete</button>`}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="6" class="empty">No resubmission records stored.</td></tr>';
+
+        document.getElementById('documentCount').textContent = dashboard.documents;
+        document.getElementById('deficiencyCount').textContent = dashboard.deficiencies;
+        document.getElementById('resubmissionCount').textContent = dashboard.resubmissions;
+        document.getElementById('reportTransactionCount').textContent = dashboard.total;
+    }
+    catch (error) {
+        console.error(error);
+        document.querySelector('.topbar p').textContent =
+            'Unable to connect to the DocuTrack backend. Run run.ps1 and refresh.';
+    }
+}
+
+document.getElementById('clientForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form).entries());
+
+    try {
+        await api('/api/clients', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        form.reset();
+        closeModal('clientModal');
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('transactionForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form).entries());
+
+    try {
+        await api('/api/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        form.reset();
+        closeModal('transactionModal');
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('documentForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const attachment = formData.get('attachment');
+    const body = {
+        transactionId: formData.get('transactionId'),
+        name: formData.get('name'),
+        submittedDate: formData.get('submittedDate'),
+        status: formData.get('status')
+    };
+
+    try {
+        const document = await api('/api/documents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        if (attachment && attachment.size > 0) {
+            if (attachment.size > 10 * 1024 * 1024) {
+                throw new Error('Attachment exceeds the 10 MB upload limit.');
+            }
+
+            const fileContent = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1]);
+                reader.onerror = () => reject(new Error('Unable to read the selected file.'));
+                reader.readAsDataURL(attachment);
+            });
+
+            await api('/api/attachments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    documentId: document.id,
+                    fileName: attachment.name,
+                    mimeType: attachment.type || 'application/octet-stream',
+                    fileContent
+                })
+            });
+        }
+
+        form.reset();
+        closeModal('documentModal');
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('deficiencyForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form).entries());
+
+    try {
+        await api('/api/deficiencies', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        form.reset();
+        closeModal('deficiencyModal');
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('resubmissionForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = Object.fromEntries(new FormData(form).entries());
+
+    try {
+        await api('/api/resubmissions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        form.reset();
+        closeModal('resubmissionModal');
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+        const result = await api('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        authToken = result.token;
+        currentUser = { username: result.username, role: result.role };
+        sessionStorage.setItem('docutrackToken', authToken);
+        sessionStorage.setItem('docutrackUser', JSON.stringify(currentUser));
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('profileButton').textContent = `${result.role.toUpperCase()} - ${result.username}`;
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+});
+
+document.getElementById('profileButton').addEventListener('click', async () => {
+    if (confirm('Sign out of DocuTrack?')) {
+        await api('/api/logout', { method: 'POST' }).catch(() => {});
+        authToken = '';
+        sessionStorage.clear();
+        document.getElementById('loginScreen').classList.remove('hidden');
+    }
+});
+
+document.getElementById('globalSearch').addEventListener('input', () => {
+    currentPage = 1;
+    loadData();
+});
+
+document.getElementById('statusFilter').addEventListener('change', () => {
+    currentPage = 1;
+    loadData();
+});
+
+function downloadCsv() {
+    window.open('/api/reports/transactions.csv', '_blank');
+}
+
+async function downloadBackup() {
+    if (currentUser.role !== 'admin') {
+        alert('Administrator access required.');
+        return;
+    }
+    window.open('/api/backup', '_blank');
+}
+
+function changePage(delta) {
+    const next = currentPage + delta;
+    if (next < 1) return;
+    currentPage = next;
+    document.getElementById('pageInfo').textContent = `Page ${currentPage}`;
+    loadData();
+}
+
+async function deleteRecord(entity, id) {
+    if (!confirm(`Delete ${id}? This cannot be undone.`)) return;
+    try {
+        await api(`/api/${entity}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+}
+
+async function deleteAttachment(id) {
+    if (!confirm(`Delete attachment ${id}?`)) return;
+    try {
+        await api(`/api/attachments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+}
+
+async function editRecord(entity, id) {
+    const text = prompt(`Enter replacement fields as JSON for ${id}:`);
+    if (!text) return;
+    try {
+        const body = JSON.parse(text);
+        await api(`/api/${entity}/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        await loadData();
+    }
+    catch (error) {
+        alert(error.message);
+    }
+}
+
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeModal(modal.id);
+    });
+});
+
+loadData();
 </script>
 
 </body>
