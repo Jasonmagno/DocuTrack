@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuTrack | Document Monitoring</title>
+    <style>
+        :root {
+            --cyan-green: #00C9A7;
+            --black: #000000;
+            --white: #FFFFFF;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7f7;
+            color: var(--black);
+        }
+
+        header {
+            background: var(--black);
+            color: var(--white);
+            padding: 22px 30px;
+            border-bottom: 3px solid var(--cyan-green);
+        }
+
+        header h1 {
+            margin: 0;
+            color: var(--cyan-green);
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 24px;
+            border-radius: 10px;
+            border-left: 5px solid var(--cyan-green);
+            max-width: 600px;
+        }
+
+        button {
+            background: var(--cyan-green);
+            color: var(--black);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>DocuTrack</h1>
+        <p>Track. Verify. Comply.</p>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2>Document Monitoring System</h2>
+            <p>Welcome to DocuTrack.</p>
+            <p>Manage client records, document requirements,
+               deficiencies, and resubmissions.</p>
+            <button onclick="alert('Welcome to DocuTrack!')">
+                Get Started
+            </button>
+        </div>
+    </main>
+
+</body>
+</html>
