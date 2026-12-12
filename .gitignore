@@ -1,0 +1,26 @@
+
+# COBOL compiled files
+*.exe
+*.o
+*.so
+*.dll
+*.c
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+
+# Local data and confidential records
+data/*.csv
+uploads/*
+!uploads/.gitkeep
+
+# Editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
