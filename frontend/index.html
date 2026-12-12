@@ -2,76 +2,433 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocuTrack | Document Monitoring</title>
-    <style>
-        :root {
-            --cyan-green: #00C9A7;
-            --black: #000000;
-            --white: #FFFFFF;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocuTrack | Dashboard</title>
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f7f7;
-            color: var(--black);
-        }
+<style>
+:root {
+    --green: #00C9A7;
+    --black: #080D0C;
+    --white: #FFFFFF;
+    --bg: #F5F8F7;
+    --muted: #77827F;
+}
 
-        header {
-            background: var(--black);
-            color: var(--white);
-            padding: 22px 30px;
-            border-bottom: 3px solid var(--cyan-green);
-        }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
 
-        header h1 {
-            margin: 0;
-            color: var(--cyan-green);
-        }
+body {
+    background: var(--bg);
+    color: #17211E;
+}
 
-        main {
-            padding: 30px;
-        }
+.sidebar {
+    width: 245px;
+    height: 100vh;
+    background: var(--black);
+    color: white;
+    position: fixed;
+    padding: 25px 16px;
+}
 
-        .card {
-            background: var(--white);
-            padding: 24px;
-            border-radius: 10px;
-            border-left: 5px solid var(--cyan-green);
-            max-width: 600px;
-        }
+.brand {
+    font-size: 25px;
+    font-weight: bold;
+    color: var(--green);
+    padding: 5px 12px;
+}
 
-        button {
-            background: var(--cyan-green);
-            color: var(--black);
-            border: none;
-            padding: 12px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-    </style>
+.tagline {
+    color: #9CA9A5;
+    font-size: 11px;
+    padding: 5px 12px 30px;
+}
+
+.menu-label {
+    font-size: 10px;
+    color: #788681;
+    margin: 20px 12px 10px;
+    letter-spacing: 1px;
+}
+
+.nav-link {
+    display: block;
+    color: #C4CECA;
+    text-decoration: none;
+    padding: 13px 14px;
+    border-radius: 7px;
+    margin-bottom: 5px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background: var(--green);
+    color: var(--black);
+    font-weight: bold;
+}
+
+.main {
+    margin-left: 245px;
+    padding: 30px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.topbar h2 {
+    font-size: 25px;
+}
+
+.topbar p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.profile {
+    background: var(--black);
+    color: var(--green);
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    border: 1px solid #E6ECE9;
+}
+
+.card p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.card h3 {
+    font-size: 29px;
+    margin: 12px 0 5px;
+}
+
+.card small {
+    color: var(--green);
+    font-weight: bold;
+}
+
+.section {
+    background: white;
+    padding: 23px;
+    border-radius: 10px;
+    border: 1px solid #E6ECE9;
+    margin-bottom: 22px;
+    overflow-x: auto;
+}
+
+.section h3 {
+    margin-bottom: 18px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 550px;
+}
+
+th, td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #EDF0EE;
+    font-size: 13px;
+}
+
+th {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.status {
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.complete {
+    background: #D9F8EF;
+    color: #087D60;
+}
+
+.pending {
+    background: #FFF2D7;
+    color: #986300;
+}
+
+.overdue {
+    background: #FFE3E3;
+    color: #B52D2D;
+}
+
+button {
+    background: var(--green);
+    border: none;
+    padding: 11px 17px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+@media(max-width: 950px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 650px) {
+    .sidebar {
+        width: 68px;
+        padding: 20px 8px;
+    }
+
+    .brand {
+        font-size: 15px;
+        padding: 5px;
+    }
+
+    .tagline, .menu-label, .nav-text {
+        display: none;
+    }
+
+    .nav-link {
+        text-align: center;
+        padding: 13px 5px;
+        font-size: 18px;
+    }
+
+    .main {
+        margin-left: 68px;
+        padding: 17px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar h2 {
+        font-size: 20px;
+    }
+}
+</style>
 </head>
+
 <body>
 
-    <header>
-        <h1>DocuTrack</h1>
-        <p>Track. Verify. Comply.</p>
-    </header>
+<aside class="sidebar">
+    <div class="brand">DocuTrack.</div>
+    <div class="tagline">TRACK. VERIFY. COMPLY.</div>
 
-    <main>
-        <div class="card">
-            <h2>Document Monitoring System</h2>
-            <p>Welcome to DocuTrack.</p>
-            <p>Manage client records, document requirements,
-               deficiencies, and resubmissions.</p>
-            <button onclick="alert('Welcome to DocuTrack!')">
-                Get Started
-            </button>
-        </div>
-    </main>
+    <div class="menu-label">MAIN MENU</div>
+
+    <a class="nav-link active" onclick="showPage('dashboard',this)">▦ <span class="nav-text">Dashboard</span></a>
+    <a class="nav-link" onclick="showPage('clients',this)">♙ <span class="nav-text">Clients</span></a>
+    <a class="nav-link" onclick="showPage('transactions',this)">▤ <span class="nav-text">Transactions</span></a>
+    <a class="nav-link" onclick="showPage('documents',this)">▧ <span class="nav-text">Documents</span></a>
+
+    <div class="menu-label">MONITORING</div>
+
+    <a class="nav-link" onclick="showPage('deficiencies',this)">⚠ <span class="nav-text">Deficiencies</span></a>
+    <a class="nav-link" onclick="showPage('resubmissions',this)">↻ <span class="nav-text">Resubmissions</span></a>
+    <a class="nav-link" onclick="showPage('reports',this)">▥ <span class="nav-text">Reports</span></a>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+    <div>
+        <h2 id="pageTitle">Dashboard Overview</h2>
+        <p>Welcome to DocuTrack Document Monitoring System.</p>
+    </div>
+    <div class="profile">ADMIN</div>
+</header>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page active">
+
+<div class="cards">
+    <div class="card">
+        <p>Total Transactions</p>
+        <h3>125</h3>
+        <small>All recorded transactions</small>
+    </div>
+
+    <div class="card">
+        <p>Completed</p>
+        <h3>78</h3>
+        <small>62.4% completed</small>
+    </div>
+
+    <div class="card">
+        <p>Incomplete</p>
+        <h3>32</h3>
+        <small>Requires attention</small>
+    </div>
+
+    <div class="card">
+        <p>Overdue</p>
+        <h3>15</h3>
+        <small>Past deadline</small>
+    </div>
+</div>
+
+<div class="section">
+    <h3>Recent Transactions</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Transaction ID</th>
+                <th>Client</th>
+                <th>Agency</th>
+                <th>Deadline</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td>TR-001</td>
+                <td>ABC Corporation</td>
+                <td>SSS</td>
+                <td>Dec 20, 2026</td>
+                <td><span class="status pending">Incomplete</span></td>
+            </tr>
+
+            <tr>
+                <td>TR-002</td>
+                <td>XYZ Incorporated</td>
+                <td>HDMF</td>
+                <td>Dec 18, 2026</td>
+                <td><span class="status complete">Complete</span></td>
+            </tr>
+
+            <tr>
+                <td>TR-003</td>
+                <td>DEF Corporation</td>
+                <td>BIR</td>
+                <td>Dec 10, 2026</td>
+                <td><span class="status overdue">Overdue</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</section>
+
+<!-- OTHER MODULE PAGES -->
+<section id="clients" class="page">
+    <div class="section">
+        <h3>Client Management</h3>
+        <p>Manage client and company information.</p>
+        <br>
+        <button onclick="alert('Client registration module is under development.')">+ Add Client</button>
+    </div>
+</section>
+
+<section id="transactions" class="page">
+    <div class="section">
+        <h3>Transaction Management</h3>
+        <p>Monitor client transactions and government agency requirements.</p>
+        <br>
+        <button onclick="alert('Transaction module is under development.')">+ New Transaction</button>
+    </div>
+</section>
+
+<section id="documents" class="page">
+    <div class="section">
+        <h3>Document Checklist</h3>
+        <p>Monitor submitted and required documents.</p>
+    </div>
+</section>
+
+<section id="deficiencies" class="page">
+    <div class="section">
+        <h3>Deficiency Monitoring</h3>
+        <p>Identify missing, incomplete, and rejected documents.</p>
+    </div>
+</section>
+
+<section id="resubmissions" class="page">
+    <div class="section">
+        <h3>Resubmission Tracking</h3>
+        <p>Monitor corrected and resubmitted documents.</p>
+    </div>
+</section>
+
+<section id="reports" class="page">
+    <div class="section">
+        <h3>Reports and Analytics</h3>
+        <p>View transaction and document compliance reports.</p>
+    </div>
+</section>
+
+</main>
+
+<script>
+function showPage(pageId, element) {
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+    });
+
+    document.getElementById(pageId).classList.add('active');
+
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+    });
+
+    element.classList.add('active');
+
+    const titles = {
+        dashboard: 'Dashboard Overview',
+        clients: 'Client Management',
+        transactions: 'Transaction Management',
+        documents: 'Document Checklist',
+        deficiencies: 'Deficiency Monitoring',
+        resubmissions: 'Resubmission Tracking',
+        reports: 'Reports and Analytics'
+    };
+
+    document.getElementById('pageTitle').textContent = titles[pageId];
+}
+</script>
 
 </body>
 </html>
