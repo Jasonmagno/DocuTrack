@@ -12,6 +12,7 @@
 *.log
 
 # Local data and confidential records
+data/*.dat
 data/*.csv
 uploads/*
 !uploads/.gitkeep
